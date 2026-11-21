@@ -4,7 +4,7 @@
 .idea
 
 # Build Files
-.build
+build
 **/*.exe
 
 # Temp Files

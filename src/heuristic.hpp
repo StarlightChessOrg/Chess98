@@ -169,7 +169,7 @@ bool see_ge(Move move, VL threshold)
     return !protected_;
 }
 
-/// @brief 根据最小子吃最大子的原则对一个吃子着法列表进行排序
+/// @brief 根据粗略的小子吃大子原则对一个吃子着法列表进行排序
 /// @tparam It 可迭代对象
 /// @param first begin迭代器
 /// @param last end迭代器

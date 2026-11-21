@@ -161,7 +161,7 @@ VL search_q_(VL a, VL b, DEPTH depth, bool checking)
     if (checking) {
         depth = std::min(depth, Q_CHECKING_DEPTH);
     } else {
-        // stand-pat 消水平线
+        // standpat 消水平线
         const VL vl = evaluate();
         if (vl >= b) return vl;
         vlbest = vl;
