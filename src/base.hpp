@@ -40,7 +40,7 @@ using PREGEN_TABLE = std::array<std::array<PREGEN_DATA, 1024>, 10>;
 using GENTYPE = std::uint8_t;
 
 constexpr auto START = "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w";
-constexpr std::array<VL, 8> PIECE_VALUE_ { 0, 0, 120, 120, 270, 600, 300, 30 };
+constexpr std::array<VL, 8> PIECE_VALUE_ { 0, 0, 120, 120, 270, 600, 300, 40 };
 constexpr POS INVALID_POS = 100;
 constexpr HASH_FLAG EXACT = 0;
 constexpr HASH_FLAG ALPHA = 1;
@@ -79,7 +79,6 @@ constexpr GENTYPE CAPTURE = 1;
 constexpr GENTYPE ALL = 2;
 constexpr bool NODE_PV = false;
 constexpr bool NODE_CUT = true;
-constexpr std::array<VL, 8> WEIGHTS { 0, 800, 120, 120, 270, 600, 300, 30 };
 constexpr void set_left_4bit_(PREGEN_DATA& d, UINT32 n) { d |= n << 4; }
 constexpr void set_right_4bit_(PREGEN_DATA& d, UINT32 n) { d |= n; }
 constexpr int get_left_4bit(PREGEN_DATA d) { return d >> 4; }
@@ -378,4 +377,13 @@ std::pair<POS, POS> cannon_9(UINT16 bl9, POS p)
 std::pair<POS, POS> cannon_10(UINT16 bl10, POS p)
 {
     return get_bl_banner_points<false, false>(bl10, p);
+}
+
+/// @brief 获取一个棋子类型的粗略价值分数
+/// @param pid 棋子类型
+/// @return 粗略的价值分数
+constexpr VL piece_value(int pid)
+{
+    constexpr std::array<VL, 8> WEIGHTS { 0, 800, 120, 120, 270, 600, 300, 30 };
+    return WEIGHTS[std::abs(pid)];
 }

@@ -57,7 +57,7 @@ VL search_vl_(DEPTH depth, VL a, VL b, bool is_cut, bool ban_null, bool checking
         if (is_cut && !ban_null && depth >= NULL_MOVE_MIN_DEPTH && null_okay_()) {
             const DEPTH r = DEPTH(NULL_MOVE_R + depth / 6);
             const DEPTH nd = depth > r + 1 ? DEPTH(depth - 1 - r) : DEPTH(0);
-            position_do_null();
+            position_move_null();
             distance_++;
             const VL vlnull = -search_vl_(nd, -b, -b + 1, NODE_CUT, true, in_check());
             distance_--;

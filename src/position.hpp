@@ -25,7 +25,7 @@ UINT16 get_bl9(POS pos);
 bool face_king_();
 void position_move(Move move);
 void position_undo();
-void position_do_null();
+void position_move_null();
 void position_undo_null();
 bool in_check();
 bool legal_move(Move move);
@@ -226,7 +226,7 @@ void position_undo()
 }
 
 /// @brief 进行空着步进
-void position_do_null()
+void position_move_null()
 {
     g_hashkey ^= SIDE_KEY;
     g_team = -g_team;
@@ -397,7 +397,7 @@ bool legal_move(Move move)
 /// @brief 判断一个位置是否能被当前队伍无损攻击，若有保护者则返回最弱的一个的位置
 /// @note 依赖内部写死的顺序进行判断
 /// @param pos 要验证的位置
-/// @return 最弱保护者的位置
+/// @return 最弱保护者的位置，或INVALID_POS
 POS get_protector(POS pos)
 {
     // pawn protector

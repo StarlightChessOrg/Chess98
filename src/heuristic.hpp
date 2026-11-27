@@ -153,20 +153,31 @@ Move tt_get_move()
     return entry.key == g_hashkey ? entry.move : Move { };
 }
 
-/// @brief 判断一个着法的吃子评估划算值是否大于某个阈值
+/// @brief 判断一个着法吃子是否划算到大于某个阈值，
+///        必须保证这个着法是当前队伍在走子，且着法是吃子着法
 /// @param move 着法
 /// @param threshold 阈值
 /// @return 是否大于这个阈值
 bool see_ge(Move move, VL threshold)
 {
-    const VL victim = WEIGHTS[std::size_t(std::abs(piece_on(move.end)))];
-    const VL attacker = WEIGHTS[std::size_t(std::abs(piece_on(move.beg)))];
-    if (victim >= attacker) return true;
-    threshold = 0; // placeholder
-    position_move(move);
-    const bool protected_ = get_protector(move.end) < 90;
-    position_undo();
-    return !protected_;
+    //return true;
+    assert(piece_on(move.beg) * g_team > 0);
+    // （无earlyexit版）
+    // 首先，do_move(move)
+    // 寻找move.end的最小价值攻击对象，生成一个move，do_move，然后算分数差
+    // 重复这个操作，直到获取不到protector就行了，判断最终分数差有没有大于threshold
+    VL vl = 0;
+    int num = 0;
+    for (bool count = false;; count = !count) {
+        // 计算分数差，(count ? -1 : 1)可以根据队伍决定此次是加上还是减去
+        vl += (piece_value(piece_on(move.end)) - piece_value(piece_on(move.beg))) * (count ? -1 : 1);
+        position_move(move), num++;
+        const POS protector = get_protector(move.end);
+        if (protector == INVALID_POS) break;
+        move = Move { protector, move.end };
+    }
+    for (int i = 0; i < num; i++) position_undo();
+    return vl >= threshold;
 }
 
 /// @brief 根据粗略的小子吃大子原则对一个吃子着法列表进行排序
@@ -177,12 +188,12 @@ template <class It>
 void mvvlva_sort(It first, It last)
 {
     std::sort(first, last, [](Move a, Move b) {
-        const VL a_beg = WEIGHTS[std::size_t(std::abs(piece_on(a.beg)))];
-        const VL a_end = WEIGHTS[std::size_t(std::abs(piece_on(a.end)))];
-        const VL b_beg = WEIGHTS[std::size_t(std::abs(piece_on(b.beg)))];
-        const VL b_end = WEIGHTS[std::size_t(std::abs(piece_on(b.end)))];
+        const VL a_beg = piece_value(piece_on(a.beg));
+        const VL a_end = piece_value(piece_on(a.end));
+        const VL b_beg = piece_value(piece_on(b.beg));
+        const VL b_end = piece_value(piece_on(b.end));
         const VL sa = VL(a_beg - a_end);
-        const VL sb = VL(b_beg - b_end);
+        const VL sb = VL(a_beg - b_end);
         if (sa != sb) return sa < sb;
         if (a.beg != b.beg) return a.beg < b.beg;
         return a.end < b.end;
