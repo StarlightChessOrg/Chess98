@@ -16,7 +16,7 @@ std::array<UINT16, 9> bl10_items_ { };
 std::array<UINT16, 10> bl9_items_ { };
 
 void position_init(const MATRIX& board, TEAM team);
-std::vector<POS> get_pos_list();
+const std::vector<POS>& get_pos_list();
 template <GENTYPE G>
 bool targetchk(POS p);
 PTYPE piece_on(POS p);
@@ -85,7 +85,7 @@ void position_init(const MATRIX& board, TEAM team)
 
 /// @brief 获取包含当前行棋方所有棋子位置的列表
 /// @return 当前队伍棋子位置列表
-std::vector<POS> get_pos_list()
+const std::vector<POS>& get_pos_list()
 {
     return g_team == R ? pos_list_r_ : pos_list_b_;
 }
@@ -309,99 +309,51 @@ int pieces_between_(POS a, POS b)
 }
 
 /// @brief 判断一个着法在当前局面是否是合法着法
-/// @param move 要判断的着法
-/// @return 是否合法
 bool legal_move(Move move)
 {
-    const PTYPE p = piece_on(move.beg);
-    // piece not exists or opposite, or same-team attack, or eat the king
-    if (g_team * piece_on(move.end) > 0 || p * g_team <= 0) return false;
-    if (std::abs(piece_on(move.end)) == R_KING) return false;
-    // specific piece legal judge
-    if (abs(p) == R_KING) {
-        const int d = int(move.end) - int(move.beg);
-        if (d != 1 && d != -1 && d != 9 && d != -9) return false;
-        if (move.end % 9 < 3 || move.end % 9 > 5) return false;
-        if (p == R_KING && move.end / 9 < 7) return false;
-        if (p == B_KING && move.end / 9 > 2) return false;
-    } else if (abs(p) == R_ADVISOR) {
-        const int d = int(move.end) - int(move.beg);
-        if (d != 10 && d != -10 && d != 8 && d != -8) return false;
-        if (move.end != 13 && move.end != 76
-            && !(move.end % 9 >= 3 && move.end % 9 <= 5
-                && ((p == R_ADVISOR && move.end / 9 >= 7)
-                    || (p == B_ADVISOR && move.end / 9 <= 2))))
-            return false;
-        // must stay in own palace (no black advisor to 76 / red to 13)
-        if (p == R_ADVISOR && move.end / 9 < 7) return false;
-        if (p == B_ADVISOR && move.end / 9 > 2) return false;
-    } else if (abs(p) == R_BISHOP) {
-        const int d = int(move.end) - int(move.beg);
-        const int df = std::abs(int(move.end % 9) - int(move.beg % 9));
-        const int dr = std::abs(int(move.end / 9) - int(move.beg / 9));
-        if (df != 2 || dr != 2) return false;
-        POS eye { };
-        if (d == 20) eye = POS(move.beg + 10);
-        else if (d == 16)
-            eye = POS(move.beg + 8);
-        else if (d == -20)
-            eye = POS(move.beg - 10);
-        else if (d == -16)
-            eye = POS(move.beg - 8);
-        else
-            return false;
-        if (piece_on(eye)) return false;
-        if (p == R_BISHOP && move.end / 9 < 5) return false;
-        if (p == B_BISHOP && move.end / 9 > 4) return false;
-    } else if (abs(p) == R_KNIGHT) {
-        const int df = int(move.end % 9) - int(move.beg % 9);
-        const int dr = int(move.end / 9) - int(move.beg / 9);
-        const int adf = std::abs(df);
-        const int adr = std::abs(dr);
-        POS leg { };
-        if (adf == 1 && adr == 2) {
-            leg = POS(int(move.beg) + (dr > 0 ? 9 : -9));
-        } else if (adf == 2 && adr == 1) {
-            leg = POS(int(move.beg) + (df > 0 ? 1 : -1));
-        } else {
-            return false;
-        }
-        if (piece_on(leg)) return false;
-    } else if (abs(p) == R_CANNON) {
-        if (move.beg % 9 != move.end % 9 && move.beg / 9 != move.end / 9)
-            return false;
-        const int mid = pieces_between_(move.beg, move.end);
-        if (piece_on(move.end)) {
-            if (mid != 1) return false;
-        } else if (mid != 0) {
-            return false;
-        }
-    } else if (abs(p) == R_ROOK) {
-        if (move.beg % 9 != move.end % 9 && move.beg / 9 != move.end / 9)
-            return false;
-        if (pieces_between_(move.beg, move.end) != 0) return false;
-    } else if (abs(p) == R_PAWN) {
-        const int d = int(move.end) - int(move.beg);
-        if (d == -9 * g_team) {
-        } else if ((d == -1 || d == 1) && move.beg / 9 == move.end / 9) {
-            const bool crossed = (g_team == R && move.beg / 9 < 5)
-                || (g_team == B && move.beg / 9 > 4);
-            if (!crossed) return false;
-        } else {
-            return false;
-        }
+    const int a = move.beg, b = move.end;
+    const PTYPE p = piece_on(a), t = piece_on(b);
+    if (b >= 90 || p * g_team <= 0 || t * g_team > 0 || std::abs(t) == R_KING) return false;
+    const int ra = a / 9, ca = a % 9, rb = b / 9, cb = b % 9;
+    const int df = cb - ca, dr = rb - ra;
+    const int af = std::abs(df), ar = std::abs(dr);
+    const bool red = p > 0;
+    switch (std::abs(p)) {
+    case R_KING:
+        return af + ar == 1 && cb >= 3 && cb <= 5 && (red ? rb >= 7 : rb <= 2);
+    case R_ADVISOR: // 九宫中心与四角：(行+列) 奇偶恒定
+        return af == 1 && ar == 1
+            && (ra + ca) % 2 == (red ? 0 : 1) && (rb + cb) % 2 == (red ? 0 : 1)
+            && ca >= 3 && ca <= 5 && cb >= 3 && cb <= 5
+            && (red ? ra >= 7 && rb >= 7 : ra <= 2 && rb <= 2);
+    case R_BISHOP: // 7 个田字点：列偶、(行+列)%4 恒定、不过河
+        return af == 2 && ar == 2 && !piece_on((a + b) / 2)
+            && !(ca & 1) && !(cb & 1)
+            && (ra + ca) % 4 == (red ? 3 : 2) && (rb + cb) % 4 == (red ? 3 : 2)
+            && (red ? ra >= 5 && rb >= 5 : ra <= 4 && rb <= 4);
+    case R_KNIGHT: {
+        if (af + ar != 3 || !af || !ar) return false;
+        return !piece_on(POS(a + (ar == 2 ? (dr > 0 ? 9 : -9) : (df > 0 ? 1 : -1))));
     }
-    return true;
+    case R_ROOK:
+        return (af == 0 || ar == 0) && pieces_between_(a, b) == 0;
+    case R_CANNON:
+        return (af == 0 || ar == 0) && pieces_between_(a, b) == (t ? 1 : 0);
+    case R_PAWN:
+        return b - a == -9 * g_team
+            || (af == 1 && ar == 0 && (g_team == R ? ra < 5 : ra > 4));
+    }
+    return false;
 }
 
-/// @brief 判断一个位置是否能被当前队伍无损攻击，若有保护者则返回最弱的一个的位置
+/// @brief 判断一个位置是否能被当前队伍无损攻击，若有敌方保护者则返回最弱的一个的位置
 /// @note 依赖内部写死的顺序进行判断
 /// @param pos 要验证的位置
 /// @return 最弱保护者的位置，或INVALID_POS
 POS get_protector(POS pos)
 {
     // pawn protector
-    if (piece_on(pos - 9 * g_team) * g_team == R_PAWN) return pos - 9 * g_team;
+    if (piece_on(pos + 9 * g_team) * g_team == R_PAWN) return pos + 9 * g_team;
     if ((pos / 9 < 5 && g_team == R) || (pos / 9 > 4 && g_team == B)) {
         if (piece_on(pos - 1) * g_team == R_PAWN) return pos - 1;
         if (piece_on(pos + 1) * g_team == R_PAWN) return pos + 1;

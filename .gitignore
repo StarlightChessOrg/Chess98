@@ -1,7 +1,5 @@
 # IDE Files
-.vs
-.vscode
-.idea
+.*/**/*
 
 # Build Files
 build

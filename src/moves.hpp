@@ -49,16 +49,16 @@ void gen_advisor_(POS pos, MoveList& out)
 template <GENTYPE G>
 void gen_bishop_(POS pos, MoveList& out)
 {
-    if (pos / 9 == 0 || pos / 9 == 5 || pos / 9 == 7 || pos / 9 == 3) {
-        if (!piece_on(pos + 10) && targetchk<G>(pos + 16))
+    if (pos / 9 == 0 || pos / 9 == 2 || pos / 9 == 5 || pos / 9 == 7) {
+        if (pos % 9 >= 2 && !piece_on(pos + 8) && targetchk<G>(pos + 16))
             out.push(Move(pos, pos + 16));
-        if (!piece_on(pos + 12) && targetchk<G>(pos + 20))
+        if (pos % 9 <= 6 && !piece_on(pos + 10) && targetchk<G>(pos + 20))
             out.push(Move(pos, pos + 20));
     }
-    if (pos / 9 == 4 || pos / 9 == 9 || pos / 9 == 7 || pos / 9 == 3) {
-        if (!piece_on(pos - 10) && targetchk<G>(pos - 16))
+    if (pos / 9 == 2 || pos / 9 == 4 || pos / 9 == 7 || pos / 9 == 9) {
+        if (pos % 9 <= 6 && !piece_on(pos - 8) && targetchk<G>(pos - 16))
             out.push(Move(pos, pos - 16));
-        if (!piece_on(pos - 12) && targetchk<G>(pos - 20))
+        if (pos % 9 >= 2 && !piece_on(pos - 10) && targetchk<G>(pos - 20))
             out.push(Move(pos, pos - 20));
     }
 }
